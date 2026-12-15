@@ -1492,6 +1492,9 @@ h1 .h1-tail {
 }
 .batch-copy-btn { height: 24px; padding: 0 8px; font-size: 11px; }
 .batch-copy-btn svg { width: 11px; height: 11px; flex-basis: 11px; }
+.batch-all-btn { flex: 0 0 auto; height: 26px; padding: 0 9px; font-size: 11px; }
+.batch-all-btn svg { width: 12px; height: 12px; flex-basis: 12px; }
+.batch-all-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .batch-empty { padding: 4px 2px 2px; color: var(--muted-2); font-size: 11.5px; }
 
 .table-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
@@ -1815,7 +1818,7 @@ td.col-city { text-align: left; color: #dce7f2; padding-right: 20px; }
               <span class="guide-num">1</span>
               <div>
                 <strong>复制一组拼接坐标</strong>
-                <p>在下方“地块坐标列表”顶部的“批量复制坐标”区点击“复制”，每组不超过 50 字，格式为 <code>(x,y)(x,y)...</code>。</p>
+                <p>在下方“地块坐标列表”的“批量复制坐标”区，可以按每组不超过 50 字复制；也可以点击“复制全部（按城池分组）”，一次复制该成员的全部地块（不受筛选影响），每个城池一段、段内坐标连续拼接，城池之间换行。</p>
               </div>
             </li>
             <li class="guide-step">
@@ -1873,6 +1876,10 @@ td.col-city { text-align: left; color: #dce7f2; padding-right: 20px; }
         <span class="batch-title">批量复制坐标</span>
         <span class="batch-note">按当前筛选结果、距中心由近到远拼接为 (x,y)，每组不超过 50 字，逐组复制</span>
         <span class="batch-count" id="batchCount">0 组</span>
+        <button type="button" class="copy-coord-btn batch-all-btn" id="copyAllCoords" title="复制该成员的全部地块（不受筛选影响），按城池分组，组内坐标连续拼接、组间换行" aria-label="复制该成员的全部地块，按城池分组，组内坐标连续拼接、组间换行" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>
+          <span>复制全部（按城池分组）</span>
+        </button>
       </div>
       <div class="batch-list" id="batchList"></div>
     </div>
@@ -2207,6 +2214,7 @@ const APP_DATA = {"meta":{"title":"风雨起苍黄 · 10-12级木铁石粮（档
     listFilterReset: $('listFilterReset'),
     batchCount: $('batchCount'),
     batchList: $('batchList'),
+    copyAllCoords: $('copyAllCoords'),
     keywordInput: $('keywordInput'),
     resetFilters: $('resetFilters'),
     distScope: $('distScope'),
@@ -2816,6 +2824,7 @@ const APP_DATA = {"meta":{"title":"风雨起苍黄 · 10-12级木铁石粮（档
     if (!els.batchList || !els.batchCount) return;
     var chunks = splitCoordChunks(state.visible || []);
     els.batchCount.textContent = chunks.length + ' 组';
+    if (els.copyAllCoords) els.copyAllCoords.disabled = !(state.plots && state.plots.length);
     if (!chunks.length) {
       els.batchList.innerHTML = '<div class="batch-empty">当前筛选结果为空，没有可拼接的坐标。</div>';
       return;
@@ -3926,6 +3935,27 @@ const APP_DATA = {"meta":{"title":"风雨起苍黄 · 10-12级木铁石粮（档
         showToast(ok ? '已复制第 ' + btn.dataset.group + ' 组坐标（' + value.length + ' 字）' : '复制失败，请手动复制坐标组');
       });
     });
+    if (els.copyAllCoords) {
+      els.copyAllCoords.addEventListener('click', function () {
+        var list = state.plots || [];
+        if (!list.length) {
+          showToast('该成员没有可复制的坐标');
+          return;
+        }
+        var groups = [];
+        for (var ci = 0; ci < CITIES.length; ci++) {
+          var lines = [];
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].c === ci) lines.push('(' + list[i].x + ',' + list[i].y + ')');
+          }
+          if (lines.length) groups.push(CITIES[ci].name + lines.join(''));
+        }
+        var value = groups.join('\n');
+        copyText(value).then(function (ok) {
+          showToast(ok ? '已复制全部 ' + list.length + ' 块坐标（按城池分组）' : '复制失败，请手动复制坐标');
+        });
+      });
+    }
 
     els.copyUid.addEventListener('click', async function () {
       if (!state.member) return;
