@@ -1451,6 +1451,20 @@ h1 .h1-tail {
   border: 1px solid var(--line-soft);
   border-radius: 8px;
   background: rgba(7, 15, 24, 0.35);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.batch-row.copied {
+  border-color: rgba(232, 181, 91, 0.72);
+  background: rgba(232, 181, 91, 0.12);
+  box-shadow: inset 3px 0 0 var(--gold), 0 0 0 1px rgba(232, 181, 91, 0.14);
+}
+.batch-row.copied .batch-index { color: var(--gold); }
+.batch-row.copied .batch-text { color: #f1dfbb; }
+.batch-row.copied .batch-len { color: var(--gold-2); }
+.batch-row.copied .batch-copy-btn {
+  color: var(--gold-2);
+  border-color: rgba(232, 181, 91, 0.5);
+  background: rgba(232, 181, 91, 0.10);
 }
 .batch-index {
   flex: 0 0 auto;
@@ -3894,7 +3908,21 @@ const APP_DATA = {"meta":{"title":"风雨起苍黄 · 10-12级木铁石粮（档
       var btn = ev.target.closest('.batch-copy-btn');
       if (!btn) return;
       var value = btn.dataset.copy || '';
+      var row = btn.closest('.batch-row');
       copyText(value).then(function (ok) {
+        if (ok && row) {
+          Array.prototype.forEach.call(els.batchList.querySelectorAll('.batch-row'), function (item) {
+            var on = item === row;
+            item.classList.toggle('copied', on);
+            var b = item.querySelector('.batch-copy-btn');
+            if (!b) return;
+            var label = b.querySelector('span');
+            if (label) label.textContent = on ? '已复制' : '复制';
+            var group = b.dataset.group;
+            b.title = (on ? '已复制第 ' : '复制第 ') + group + ' 组坐标';
+            b.setAttribute('aria-label', b.title);
+          });
+        }
         showToast(ok ? '已复制第 ' + btn.dataset.group + ' 组坐标（' + value.length + ' 字）' : '复制失败，请手动复制坐标组');
       });
     });
