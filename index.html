@@ -3948,7 +3948,7 @@ const APP_DATA = {"meta":{"title":"风雨起苍黄 · 10-12级木铁石粮（档
           for (var i = 0; i < list.length; i++) {
             if (list[i].c === ci) lines.push('(' + list[i].x + ',' + list[i].y + ')');
           }
-          if (lines.length) groups.push(CITIES[ci].name + lines.join(''));
+          if (lines.length) groups.push(CITIES[ci].name + '\n' + lines.join(''));
         }
         var value = groups.join('\n');
         copyText(value).then(function (ok) {
